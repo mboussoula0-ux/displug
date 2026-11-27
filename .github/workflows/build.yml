@@ -1,0 +1,51 @@
+name: Build 8ubah bundle
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write   # needed to publish the built bundle to the 'dist' branch
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout overlay (this repo)
+        uses: actions/checkout@v4
+        with: { path: overlay-repo }
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with: { node-version: "20" }
+
+      - name: Clone Kettu
+        run: git clone --depth 1 https://codeberg.org/cocobo1/Kettu.git kettu
+
+      - name: Apply 8ubah overlay (plugins + rebrand)
+        run: node overlay-repo/scripts/apply-overlay.mjs kettu overlay-repo/overlay
+
+      - name: Install Kettu dependencies
+        run: cd kettu && npm install --no-audit --no-fund
+
+      - name: Build the bundle (minified)
+        run: cd kettu && node scripts/build.mjs --build-minify
+
+      - name: Upload bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: 8ubah-bundle
+          path: kettu/dist/kettu.min.js
+
+      # Publish the built bundle to a 'dist' branch so it can be loaded by a raw URL:
+      #   https://raw.githubusercontent.com/<you>/<repo>/dist/8ubah.min.js
+      - name: Publish to dist branch
+        run: |
+          mkdir -p publish && cp kettu/dist/kettu.min.js publish/8ubah.min.js
+          cd publish
+          git init -q
+          git checkout -b dist
+          git add .
+          git -c user.email="ci@8ubah.local" -c user.name="8ubah ci" commit -qm "build 8ubah bundle"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" dist
