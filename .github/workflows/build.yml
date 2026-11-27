@@ -38,8 +38,9 @@ jobs:
           name: 8ubah-bundle
           path: kettu/dist/kettu.min.js
 
-      # Publish the built bundle to a 'dist' branch so it can be loaded by a raw URL:
-      #   https://raw.githubusercontent.com/<you>/<repo>/dist/8ubah.min.js
+      # Publish the built bundle to a 'dist' branch. It is loaded on-device via jsDelivr (fast CDN,
+      # reliable where raw.githubusercontent is slow/blocked):
+      #   https://cdn.jsdelivr.net/gh/<you>/<repo>@dist/8ubah.min.js
       - name: Publish to dist branch
         run: |
           mkdir -p publish && cp kettu/dist/kettu.min.js publish/8ubah.min.js
@@ -49,3 +50,10 @@ jobs:
           git add .
           git -c user.email="ci@8ubah.local" -c user.name="8ubah ci" commit -qm "build 8ubah bundle"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" dist
+
+      # jsDelivr caches a branch URL for up to 12h; purge it so plugin updates reach everyone right away.
+      - name: Purge jsDelivr cache
+        run: |
+          sleep 5
+          curl -s "https://purge.jsdelivr.net/gh/${{ github.repository }}@dist/8ubah.min.js" || true
+          echo "requested jsDelivr purge"
