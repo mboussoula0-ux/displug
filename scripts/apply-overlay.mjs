@@ -63,7 +63,23 @@ edit("src/core/ui/settings/pages/General/index.tsx", s => s
     .replace(/<TableRow\b(?:(?!<TableRow[\s>])[\s\S])*?Linking\.openURL\(CODEBERG\)\s*\}\s*\/>\s*/g, "")
     .replace(/<TableRow\b(?:(?!<TableRow[\s>])[\s\S])*?Linking\.openURL\(GITHUB\)\s*\}\s*\/>\s*/g, ""));
 
-// 3e) startup / crash strings
-edit("src/entry.ts", s => s.replace(/Failed to load Kettu/g, "Failed to load 8ubah").replace(/`Kettu: /g, "`8ubah: "));
+// 3e) startup / crash strings, AND copy any load failure to the clipboard (alert() is unreliable in
+// Discord's RN — it can fail silently — so on a crash we copy the full stack to the clipboard and
+// show a toast telling the user to paste it. This is our on-device error channel.)
+edit("src/entry.ts", s => s
+    .replace(/Failed to load Kettu/g, "Failed to load 8ubah")
+    .replace(/`Kettu: /g, "`8ubah: ")
+    .replace(
+        "console.log(stack ?? e?.toString?.() ?? e);",
+        `console.log(stack ?? e?.toString?.() ?? e);
+        try {
+            const _m = require("@metro");
+            const _txt = "Failed to load 8ubah!\\n" + (stack || (e && e.toString && e.toString()) || String(e));
+            const _cb = _m.findByProps("setString", "getString") || _m.findByProps("setString");
+            if (_cb && _cb.setString) _cb.setString(_txt);
+            const _t = _m.findByProps("showToast");
+            if (_t && _t.showToast) _t.showToast("8ubah error copied to clipboard — paste it to rayan");
+        } catch (_c) {}`
+    ));
 
 console.log("8ubah overlay applied successfully.");
