@@ -14,6 +14,13 @@ for (const p of PLUGINS) {
     console.log("copied plugin:", p);
 }
 
+// 1b) our custom settings page(s) (overlay/pages/<name> -> src/core/ui/settings/pages/<name>)
+const PAGES = ["8ubahFeatures"];
+for (const pg of PAGES) {
+    cpSync(join(OVERLAY, "pages", pg), join(KETTU, "src/core/ui/settings/pages", pg), { recursive: true });
+    console.log("copied page:", pg);
+}
+
 // 2) register them inside getCorePlugins() — insert require() lines right after the object opens `=> ({`
 const idxPath = join(KETTU, "src/core/plugins/index.ts");
 let idx = readFileSync(idxPath, "utf8");
@@ -81,5 +88,21 @@ edit("src/entry.ts", s => s
             if (_t && _t.showToast) _t.showToast("8ubah error copied to clipboard — paste it to rayan");
         } catch (_c) {}`
     ));
+
+// 3f) settings menu: put our "الإضافات" (8ubah Features) page at the TOP, and remove the Kettu
+// plugin/theme/font/browser repo pages so only our own system shows. Each removed item is a flat
+// object with no nested braces, so the lazy match ends at the item's own closing "},".
+edit("src/core/ui/settings/index.ts", s => s
+    .replace(/items:\s*\[/, m => `${m}
+            {
+                key: "8UBAH_FEATURES",
+                title: () => "الإضافات",
+                icon: findAssetId("AppsIcon"),
+                render: () => import("@core/ui/settings/pages/8ubahFeatures")
+            },`)
+    .replace(/\{\s*key:\s*"BUNNY_PLUGINS"[\s\S]*?\},\s*/, "")
+    .replace(/\{\s*key:\s*"BUNNY_THEMES"[\s\S]*?\},\s*/, "")
+    .replace(/\{\s*key:\s*"BUNNY_FONTS"[\s\S]*?\},\s*/, "")
+    .replace(/\{\s*key:\s*"KETTU_BROWSER"[\s\S]*?\},\s*/, ""));
 
 console.log("8ubah overlay applied successfully.");
