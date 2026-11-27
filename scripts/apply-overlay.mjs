@@ -52,9 +52,11 @@ edit("src/lib/utils/constants.ts", s => s.replace(/(DISCORD_SERVER\s*=\s*)"[^"]*
 // 3d) General settings page: rename the Safe Mode subtitle, and REMOVE the Codeberg + GitHub link rows.
 edit("src/core/ui/settings/pages/General/index.tsx", s => s
     .replace(/Load Kettu without loading add-ons/g, "Load 8ubah without loading add-ons")
-    // each self-closing <TableRow ... CODEBERG ... /> (and GITHUB) is deleted whole
-    .replace(/<TableRow\b[\s\S]*?\bCODEBERG\b[\s\S]*?\/>\s*/g, "")
-    .replace(/<TableRow\b[\s\S]*?\bGITHUB\b[\s\S]*?\/>\s*/g, ""));
+    // Each row is anchored on its unique onPress openURL(CODEBERG/GITHUB) and extended to the row's own
+    // "/>". The (?!<TableRow[\s>]) guard allows the nested <TableRow.Icon .../> yet stops the match from
+    // crossing into the NEXT row, so we never cut a row in half (that stray "}" was the old build break).
+    .replace(/<TableRow\b(?:(?!<TableRow[\s>])[\s\S])*?Linking\.openURL\(CODEBERG\)\s*\}\s*\/>\s*/g, "")
+    .replace(/<TableRow\b(?:(?!<TableRow[\s>])[\s\S])*?Linking\.openURL\(GITHUB\)\s*\}\s*\/>\s*/g, ""));
 
 // 3e) startup / crash strings
 edit("src/entry.ts", s => s.replace(/Failed to load Kettu/g, "Failed to load 8ubah").replace(/`Kettu: /g, "`8ubah: "));
