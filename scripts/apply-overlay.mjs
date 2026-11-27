@@ -17,7 +17,12 @@ for (const p of PLUGINS) {
 // 2) register them inside getCorePlugins() — insert require() lines right after the object opens `=> ({`
 const idxPath = join(KETTU, "src/core/plugins/index.ts");
 let idx = readFileSync(idxPath, "utf8");
-const entries = PLUGINS.map(p => `        "8ubah.${p.replace("8ubah-", "")}": require("./${p}"),`).join("\n");
+// Each plugin require() is wrapped: if a plugin throws WHILE LOADING, it is skipped (replaced by a
+// disabled stub shown as "(failed to load)") and logged, instead of taking the whole mod down with it.
+const entries = PLUGINS.map(p => {
+    const id = `8ubah.${p.replace("8ubah-", "")}`;
+    return `        "${id}": (() => { try { return require("./${p}"); } catch (e) { try { console.log("[8ubah] plugin failed to load: ${id}:", String((e && e.message) || e)); } catch (_e) {} return { default: { manifest: { id: "${id}", version: "0.0.0", type: "plugin", spec: 3, main: "", display: { name: "${id} (failed to load)", description: "This plugin threw while loading and was skipped.", authors: [] } }, start() {}, stop() {} }, preenabled: false }; } })(),`;
+}).join("\n");
 if (!idx.includes("8ubah.")) {
     idx = idx.replace(/=>\s*\(\{/, m => `${m}\n${entries}`);
     writeFileSync(idxPath, idx);

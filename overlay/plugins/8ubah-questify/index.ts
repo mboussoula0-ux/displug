@@ -11,7 +11,7 @@ const Flux = findByProps("dispatch", "subscribe");
 
 export default defineCorePlugin({
     manifest: {
-        id: "8ubah.quests", version: "1.0.0", type: "plugin", spec: 3, main: "",
+        id: "8ubah.questify", version: "1.0.0", type: "plugin", spec: 3, main: "",
         display: { name: "8ubah Quests Off", description: "Hide all Discord Quests", authors: [{ name: "rayan" }] },
     },
     start() {

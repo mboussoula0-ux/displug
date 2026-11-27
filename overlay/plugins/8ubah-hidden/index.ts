@@ -8,8 +8,11 @@ export const preenabled = false;
 
 let unpatch: (() => void) | undefined;
 const PermissionStore = findByStoreName("PermissionStore");
-const VIEW_CHANNEL = 1024n; // 1 << 10
-const isView = (p: any) => { try { return BigInt(p) === VIEW_CHANNEL; } catch { return false; } };
+// VIEW_CHANNEL = 1 << 10 = 1024. Compared as a STRING on purpose: Discord passes the permission as a
+// BigInt, and using BigInt literals / BigInt() here risks breaking the whole bundle on engines that
+// don't support them. String(1024n) === "1024" and String(1024) === "1024", so this matches either form.
+const VIEW_CHANNEL = "1024";
+const isView = (p: any) => { try { return String(p) === VIEW_CHANNEL; } catch { return false; } };
 
 export default defineCorePlugin({
     manifest: {
