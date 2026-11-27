@@ -15,6 +15,7 @@ export const FEATURE_IDS = [
     "8ubah.relnotify",
     "8ubah.hidden",
     "8ubah.questify",
+    "8ubah.dontcontrol",
 ];
 
 export async function readFlags(): Promise<Record<string, boolean>> {

@@ -21,6 +21,7 @@ const FEATURES: Feature[] = [
     { id: "8ubah.relnotify", name: "Relationship Notifier", desc: "تنبيه عند حذفك/طردك من سيرفر أو قروب" },
     { id: "8ubah.hidden", name: "Show Hidden Channels", desc: "إظهار القنوات المخفية" },
     { id: "8ubah.questify", name: "Quests Off", desc: "إخفاء مهام ديسكورد" },
+    { id: "8ubah.dontcontrol", name: "Dont Control Me", desc: "يرجّعك لو أحد سحبك أو فصلك من المكالمة", config: true },
 ];
 
 async function setEnabled(id: string, on: boolean): Promise<void> {
