@@ -8,7 +8,7 @@ const KETTU = process.argv[2] || "kettu";
 const OVERLAY = process.argv[3] || "overlay";
 
 // 1) our built-in plugins (folder name under overlay/plugins == folder name under src/core/plugins)
-const PLUGINS = ["8ubah-noblocked", "8ubah-callidle", "8ubah-relnotify", "8ubah-hidden", "8ubah-questify"];
+const PLUGINS = ["8ubah-noblocked", "8ubah-callidle", "8ubah-relnotify", "8ubah-hidden", "8ubah-questify", "8ubah-rpc"];
 for (const p of PLUGINS) {
     cpSync(join(OVERLAY, "plugins", p), join(KETTU, "src/core/plugins", p), { recursive: true });
     console.log("copied plugin:", p);
@@ -26,20 +26,37 @@ if (!idx.includes("8ubah.")) {
     console.log("plugins already registered, skipping");
 }
 
-// 3) rebrand: rename the user-visible "Kettu" display strings to "8ubah" (leave URLs/repo links alone)
-const i18nPath = join(KETTU, "src/core/i18n/default.json");
-if (existsSync(i18nPath)) {
-    let j = readFileSync(i18nPath, "utf8");
-    j = j
-        .replace(/"Kettu"/g, '"8ubah"')
-        .replace(/Kettu URL/g, "8ubah URL")
-        .replace(/Load Kettu from/g, "Load 8ubah from")
-        .replace(/Send Kettu debug/g, "Send 8ubah debug")
-        .replace(/Failed to load Kettu/g, "Failed to load 8ubah");
-    writeFileSync(i18nPath, j);
-    console.log("rebranded i18n strings Kettu -> 8ubah");
-} else {
-    console.log("WARNING: default.json not found — adjust the rebrand path for this Kettu version");
+// 3) full rebrand + links. edit() safely patches a file only if it exists.
+function edit(rel, fn) {
+    const p = join(KETTU, rel);
+    if (!existsSync(p)) { console.log("skip (not found):", rel); return; }
+    const before = readFileSync(p, "utf8");
+    const after = fn(before);
+    if (after !== before) { writeFileSync(p, after); console.log("edited:", rel); }
+    else console.log("no change:", rel);
 }
+
+// 3a) i18n display strings (page title, info-row label, debug/custom-url text)
+edit("src/core/i18n/default.json", s => s
+    .replace(/"Kettu"/g, '"8ubah"')
+    .replace(/Kettu URL/g, "8ubah URL")
+    .replace(/Send Kettu debug/g, "Send 8ubah debug")
+    .replace(/Load Kettu from/g, "Load 8ubah from"));
+
+// 3b) settings section name (hardcoded in the settings registry)
+edit("src/core/ui/settings/index.ts", s => s.replace(/name:\s*"Kettu"/g, 'name: "8ubah"'));
+
+// 3c) Discord invite -> your server
+edit("src/lib/utils/constants.ts", s => s.replace(/(DISCORD_SERVER\s*=\s*)"[^"]*"/, '$1"https://discord.gg/ulp"'));
+
+// 3d) General settings page: rename the Safe Mode subtitle, and REMOVE the Codeberg + GitHub link rows.
+edit("src/core/ui/settings/pages/General/index.tsx", s => s
+    .replace(/Load Kettu without loading add-ons/g, "Load 8ubah without loading add-ons")
+    // each self-closing <TableRow ... CODEBERG ... /> (and GITHUB) is deleted whole
+    .replace(/<TableRow\b[\s\S]*?\bCODEBERG\b[\s\S]*?\/>\s*/g, "")
+    .replace(/<TableRow\b[\s\S]*?\bGITHUB\b[\s\S]*?\/>\s*/g, ""));
+
+// 3e) startup / crash strings
+edit("src/entry.ts", s => s.replace(/Failed to load Kettu/g, "Failed to load 8ubah").replace(/`Kettu: /g, "`8ubah: "));
 
 console.log("8ubah overlay applied successfully.");
