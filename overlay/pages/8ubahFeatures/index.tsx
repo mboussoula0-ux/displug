@@ -4,6 +4,7 @@
 // enablePlugin/disablePlugin/startPlugin/stopPlugin helpers. Plugins with their own settings (RPC,
 // Status Rotator) get an extra row that opens their config page.
 import { enablePlugin, disablePlugin, isPluginEnabled, pluginSettings, corePluginInstances } from "@lib/addons/plugins";
+import { writeFlag } from "@lib/8ubahFlags";
 import { useProxy } from "@core/vendetta/storage";
 import { NavigationNative } from "@metro/common";
 import { Stack, TableRow, TableRowGroup, TableSwitchRow, Text } from "@metro/common/components";
@@ -27,6 +28,8 @@ async function setEnabled(id: string, on: boolean): Promise<void> {
         if (on) { if (!isPluginEnabled(id)) await enablePlugin(id, true); }
         else { if (isPluginEnabled(id)) disablePlugin(id); }
     } catch { /* a plugin that fails to start just stays off; never crash the page */ }
+    // Mirror the choice to the shared flag file so the native dylib panel shows the same state.
+    try { await writeFlag(id, on); } catch { /* ignore */ }
 }
 
 export default function Features() {

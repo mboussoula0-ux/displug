@@ -8,7 +8,7 @@ const KETTU = process.argv[2] || "kettu";
 const OVERLAY = process.argv[3] || "overlay";
 
 // 1) our built-in plugins (folder name under overlay/plugins == folder name under src/core/plugins)
-const PLUGINS = ["8ubah-noblocked", "8ubah-callidle", "8ubah-relnotify", "8ubah-hidden", "8ubah-questify", "8ubah-rpc", "8ubah-statusrotator"];
+const PLUGINS = ["8ubah-noblocked", "8ubah-callidle", "8ubah-relnotify", "8ubah-hidden", "8ubah-questify", "8ubah-rpc", "8ubah-statusrotator", "8ubah-controller"];
 for (const p of PLUGINS) {
     cpSync(join(OVERLAY, "plugins", p), join(KETTU, "src/core/plugins", p), { recursive: true });
     console.log("copied plugin:", p);
@@ -19,6 +19,13 @@ const PAGES = ["8ubahFeatures"];
 for (const pg of PAGES) {
     cpSync(join(OVERLAY, "pages", pg), join(KETTU, "src/core/ui/settings/pages", pg), { recursive: true });
     console.log("copied page:", pg);
+}
+
+// 1c) shared lib files (overlay/lib/<file> -> src/lib/<file>, imported as @lib/<file>)
+const LIBS = ["8ubahFlags.ts"];
+for (const lf of LIBS) {
+    cpSync(join(OVERLAY, "lib", lf), join(KETTU, "src/lib", lf));
+    console.log("copied lib:", lf);
 }
 
 // 2) register them inside getCorePlugins() — insert require() lines right after the object opens `=> ({`
