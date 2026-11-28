@@ -8,7 +8,7 @@ const KETTU = process.argv[2] || "kettu";
 const OVERLAY = process.argv[3] || "overlay";
 
 // 1) our built-in plugins (folder name under overlay/plugins == folder name under src/core/plugins)
-const PLUGINS = ["8ubah-noblocked", "8ubah-callidle", "8ubah-relnotify", "8ubah-hidden", "8ubah-questify", "8ubah-rpc", "8ubah-statusrotator", "8ubah-dontcontrol", "8ubah-controller"];
+const PLUGINS = ["8ubah-noblocked", "8ubah-callidle", "8ubah-relnotify", "8ubah-hidden", "8ubah-questify", "8ubah-rpc", "8ubah-statusrotator", "8ubah-dontcontrol", "8ubah-reviewdb", "8ubah-controller"];
 for (const p of PLUGINS) {
     cpSync(join(OVERLAY, "plugins", p), join(KETTU, "src/core/plugins", p), { recursive: true });
     console.log("copied plugin:", p);

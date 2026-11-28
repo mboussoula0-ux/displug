@@ -22,6 +22,7 @@ const FEATURES: Feature[] = [
     { id: "8ubah.hidden", name: "Show Hidden Channels", desc: "إظهار القنوات المخفية" },
     { id: "8ubah.questify", name: "Quests Off", desc: "إخفاء مهام ديسكورد" },
     { id: "8ubah.dontcontrol", name: "Dont Control Me", desc: "يرجّعك لو أحد سحبك أو فصلك من المكالمة", config: true },
+    { id: "8ubah.reviewdb", name: "ReviewDB", desc: "اقرأ واكتب ريفيو عن أي شخص — نفس قاعدة بيانات البيسي", config: true },
 ];
 
 async function setEnabled(id: string, on: boolean): Promise<void> {
