@@ -6,7 +6,7 @@ import { instead } from "@lib/api/patcher";
 
 export const preenabled = false;
 
-let unpatch: (() => void) | undefined;
+const unpatches: Array<() => void> = [];
 const PermissionStore = findByStoreName("PermissionStore");
 // VIEW_CHANNEL = 1 << 10 = 1024. Compared as a STRING on purpose: Discord passes the permission as a
 // BigInt, and using BigInt literals / BigInt() here risks breaking the whole bundle on engines that
@@ -20,11 +20,17 @@ export default defineCorePlugin({
         display: { name: "8ubah Show Hidden Channels", description: "Reveal hidden channels in the list", authors: [{ name: "rayan" }] },
     },
     start() {
-        if (!PermissionStore?.can) return;
-        unpatch = instead("can", PermissionStore, (args: any[], orig: any) => {
-            try { if (isView(args[0])) return true; } catch { /* fall through */ }
-            return orig.apply(PermissionStore, args);
-        });
+        if (!PermissionStore) return;
+        // Mobile checks VIEW_CHANNEL through both `can` and `canBasicChannel` (verified from the live
+        // PermissionStore). Grant only that one bit; everything else keeps the real permission.
+        for (const fn of ["can", "canBasicChannel"]) {
+            if (typeof PermissionStore[fn] === "function") {
+                unpatches.push(instead(fn, PermissionStore, (args: any[], orig: any) => {
+                    try { if (isView(args[0])) return true; } catch { /* fall through */ }
+                    return orig.apply(PermissionStore, args);
+                }));
+            }
+        }
     },
-    stop() { unpatch?.(); unpatch = undefined; },
+    stop() { while (unpatches.length) { try { unpatches.pop()!(); } catch { /* ignore */ } } },
 });

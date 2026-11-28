@@ -17,8 +17,13 @@ export default defineCorePlugin({
     },
     start() {
         if (!Rel) return;
-        // Reveal their messages by reporting "not blocked / not ignored" to the message list.
-        for (const fn of ["isBlocked", "isIgnored", "isBlockedOrIgnored", "isBlockedForMessage"]) {
+        // Reveal their messages by reporting "not blocked / not ignored" to the message list. On mobile the
+        // collapse uses the *ForMessage variants too, so we patch every relationship "is…" check (verified
+        // from the live RelationshipStore on device). Reopen the channel once so cached rows re-render.
+        for (const fn of [
+            "isBlocked", "isIgnored", "isBlockedOrIgnored",
+            "isBlockedForMessage", "isBlockedOrIgnoredForMessage", "isIgnoredForMessage",
+        ]) {
             if (typeof Rel[fn] === "function") {
                 unpatches.push(instead(fn, Rel, () => false));
             }
