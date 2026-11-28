@@ -76,21 +76,32 @@ async function completeQuest(q: any, task: any): Promise<void> {
     }
 }
 
+function isActiveVideo(q: any, now: number): boolean {
+    try {
+        const cfg = q?.config; if (!cfg) return false;
+        if (cfg.expiresAt && new Date(cfg.expiresAt).getTime() < now) return false; // expired
+        if (q?.userStatus?.claimedAt) return false;                                 // already claimed
+        return !!videoTask(q);
+    } catch { return false; }
+}
+
+let lastCount = -1;
 async function tick(): Promise<void> {
+    // Pull the latest quests ourselves so it works anywhere — you don't need to open the Quests page.
     try { if (QuestActions?.fetchCurrentQuests) await QuestActions.fetchCurrentQuests(); } catch { /* ignore */ }
+    await sleep(800); // let the store settle after the fetch
     const now = Date.now();
-    for (const q of allQuests()) {
-        try {
-            const id = q?.id; if (!id || running.has(id)) continue;
-            const cfg = q?.config; if (!cfg) continue;
-            if (cfg.expiresAt && new Date(cfg.expiresAt).getTime() < now) continue; // expired
-            const us = q.userStatus || {};
-            if (us.claimedAt) continue;                                             // already claimed
-            if (us.completedAt) { if (QuestActions?.claimQuestReward) { try { await QuestActions.claimQuestReward(id); } catch { /* ignore */ } } continue; }
-            const task = videoTask(q); if (!task) continue;                         // only video quests
-            running.add(id);
-            completeQuest(q, task);
-        } catch { /* next quest */ }
+    const quests = allQuests();
+    const active = quests.filter(q => isActiveVideo(q, now));
+    if (active.length !== lastCount) { lastCount = active.length; toast(`8ubah Questify: ${active.length} مهمة فعّالة`); }
+    // process EVERY active video quest (in parallel), not just the first
+    for (const q of active) {
+        const id = q?.id; if (!id || running.has(id)) continue;
+        const us = q.userStatus || {};
+        if (us.completedAt) { if (QuestActions?.claimQuestReward) { try { await QuestActions.claimQuestReward(id); } catch { /* ignore */ } } continue; }
+        const task = videoTask(q); if (!task) continue;
+        running.add(id);
+        completeQuest(q, task);
     }
 }
 
