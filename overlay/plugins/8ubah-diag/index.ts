@@ -74,7 +74,11 @@ async function buildReport(): Promise<string> {
     try { L.push("flags: " + JSON.stringify(await readFlags())); } catch (e: any) { L.push("flags: ERR " + (e?.message || e)); }
     try { for (const id of ["8ubah.rpc", "8ubah.statusrotator", "8ubah.dontcontrol"]) L.push(`cfg[${id}]: ` + JSON.stringify(await readConfig(id))); } catch (e: any) { L.push("cfg: ERR " + (e?.message || e)); }
     // store shapes (this is the part that tells us the real function names on mobile)
-    for (const s of ["RelationshipStore", "PermissionStore", "VoiceStateStore", "ChannelStore", "SelectedChannelStore", "UserStore", "GuildStore"]) L.push(storeFns(s));
+    for (const s of ["RelationshipStore", "PermissionStore", "VoiceStateStore", "ChannelStore", "SelectedChannelStore", "UserStore", "GuildStore", "QuestsStore", "RunningGameStore", "ApplicationStreamingStore"]) L.push(storeFns(s));
+    // quest internals (for Questify)
+    L.push(propsFound("claimQuestReward", "claimQuestReward"));
+    L.push(propsFound("sendHeartbeat/quest", "sendHeartbeat"));
+    try { const QS: any = findByStoreName("QuestsStore"); const q = QS?.quests; L.push("quests: " + (q ? JSON.stringify([...(q.values?.() || [])].slice(0, 2).map((x: any) => ({ id: x?.id, name: x?.config?.messages?.questName || x?.config?.applicationName, tasks: Object.keys(x?.config?.taskConfig?.tasks || x?.config?.taskConfigV2?.tasks || {}) }))) : "none")); } catch (e: any) { L.push("quests: ERR " + (e?.message || e)); }
     // key modules
     L.push(propsFound("selectVoiceChannel", "selectVoiceChannel"));
     L.push(propsFound("fetchAssetIds", "fetchAssetIds"));

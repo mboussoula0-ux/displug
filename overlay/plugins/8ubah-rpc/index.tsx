@@ -56,17 +56,35 @@ function saveConfig(): void {
     try { if (storage) Object.assign(storage, cfg); } catch { /* ignore */ }
 }
 
-// Resolve an image key/URL into an asset id Discord accepts. External URLs go through fetchAssetIds.
+// Resolve an image into something Discord accepts as large_image/small_image.
+// - An EXTERNAL http(s) URL (e.g. a Discord CDN link) → media-proxy asset via getAssetFromImageURL; this
+//   needs NO application id, which is why a plain image URL now actually shows.
+// - A bare asset KEY registered under an app id → fetchAssetIds.
 async function resolveAsset(appID: string, key: string): Promise<string | undefined> {
     if (!key) return undefined;
+    const AAU: any = findByProps("getAssetFromImageURL", "fetchAssetIds") || findByProps("fetchAssetIds");
+    if (/^https?:\/\//i.test(key)) {
+        try {
+            if (AAU?.getAssetFromImageURL) {
+                const r = await AAU.getAssetFromImageURL(key);         // some builds: (url)
+                if (r) return r;
+            }
+        } catch { /* try next */ }
+        try {
+            if (AAU?.getAssetFromImageURL) {
+                const r = await AAU.getAssetFromImageURL(appID, key);  // other builds: (appId, url)
+                if (r) return r;
+            }
+        } catch { /* fall through */ }
+        return key; // last resort: raw URL
+    }
     try {
-        const AAU = findByProps("fetchAssetIds") || findByProps("getAssetImage", "fetchAssetIds");
-        if (AAU?.fetchAssetIds && appID) {
+        if (AAU?.fetchAssetIds && appID && appID !== "0") {
             const ids = await AAU.fetchAssetIds(appID, [key]);
             if (ids && ids[0]) return ids[0];
         }
     } catch { /* fall through */ }
-    return key; // Discord may still accept a bare asset name
+    return key;
 }
 
 let revision = 0;
@@ -79,15 +97,20 @@ async function applyRpc(): Promise<void> {
             return;
         }
         const appID = cfg.appID || "0";
+        // STREAMING only renders with a valid stream url (twitch/youtube). Without one it shows nothing, so
+        // fall back to PLAYING — that's almost certainly why a "Streaming" RPC appeared blank.
+        let type = cfg.type;
+        const streamOk = !!(cfg.streamLink && /^https?:\/\//i.test(cfg.streamLink));
+        if (type === ActivityType.STREAMING && !streamOk) type = ActivityType.PLAYING;
         const activity: any = {
             application_id: appID,
             name: cfg.name,
-            type: cfg.type,
+            type,
             flags: 1 << 0,
         };
         if (cfg.details) activity.details = cfg.details;
         if (cfg.state) activity.state = cfg.state;
-        if (cfg.type === ActivityType.STREAMING && cfg.streamLink) activity.url = cfg.streamLink;
+        if (type === ActivityType.STREAMING && streamOk) activity.url = cfg.streamLink;
         if (cfg.showTime) activity.timestamps = { start: Date.now() };
 
         // Buttons: a malformed URL (e.g. "discord.gg/x" with no scheme) makes Discord reject the WHOLE
