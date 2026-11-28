@@ -4,8 +4,32 @@
 // This is how we fix plugins with real data instead of guessing. It will be removed once things work.
 import { defineCorePlugin } from "..";
 import { findByProps, findByStoreName } from "@metro";
+import { before } from "@lib/api/patcher";
 import { pluginSettings } from "@lib/addons/plugins";
 import { readFlags, readConfig, FEATURE_IDS } from "@lib/8ubahFlags";
+
+// Rolling log of voice/call/idle dispatches — so when you get idle-kicked we can SEE the exact action.
+const monitor: string[] = [];
+let monUnpatch: (() => void) | undefined;
+let copyPending = false;
+function startMonitor(): void {
+    try {
+        const Flux: any = findByProps("dispatch", "subscribe");
+        if (!Flux || monUnpatch) return;
+        monUnpatch = before("dispatch", Flux, (args: any[]) => {
+            try {
+                const t = args?.[0]?.type;
+                if (typeof t === "string" && /VOICE|CALL|IDLE|AFK|DISCONNECT|RTC_CONNECTION|STREAM/i.test(t)) {
+                    const ts = new Date().toISOString().slice(11, 19);
+                    monitor.push(`${ts} ${t}`);
+                    if (monitor.length > 60) monitor.shift();
+                    // re-copy the report shortly after (debounced) so a kick lands in your clipboard
+                    if (!copyPending) { copyPending = true; setTimeout(() => { copyPending = false; buildReport().then(copy).catch(() => {}); }, 2500); }
+                }
+            } catch { /* ignore */ }
+        });
+    } catch { /* ignore */ }
+}
 
 // walk the prototype chain — Discord store methods (isBlocked, can, getChannel…) live on the prototype,
 // not as own keys, so plain Object.keys misses them.
@@ -57,6 +81,7 @@ async function buildReport(): Promise<string> {
     L.push(propsFound("showToast", "showToast"));
     L.push(propsFound("setString(clipboard)", "setString", "getString"));
     L.push(propsFound("getCurrentUser", "getCurrentUser"));
+    L.push("monitor(voice/call, newest last):\n" + (monitor.length ? monitor.join("\n") : "(none yet — join a call)"));
     return L.join("\n");
 }
 
@@ -76,8 +101,9 @@ export default defineCorePlugin({
         display: { name: "8ubah Diag", description: "Copies a device diagnostic to the clipboard", authors: [{ name: "rayan" }] },
     },
     start() {
+        startMonitor();
         // slight delay so stores/metro are fully ready
         setTimeout(() => { buildReport().then(copy).catch(() => {}); }, 4000);
     },
-    stop() { /* nothing */ },
+    stop() { try { monUnpatch?.(); } catch { /* ignore */ } monUnpatch = undefined; },
 });
