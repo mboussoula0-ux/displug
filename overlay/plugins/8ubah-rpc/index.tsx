@@ -63,22 +63,18 @@ function saveConfig(): void {
 // - A bare asset KEY registered under an app id → fetchAssetIds.
 async function resolveAsset(appID: string, key: string): Promise<string | undefined> {
     if (!key) return undefined;
-    const AAU: any = findByProps("getAssetFromImageURL", "fetchAssetIds") || findByProps("fetchAssetIds") || findByProps("getAssetFromImageURL");
-    const isUrl = /^https?:\/\//i.test(key);
-    // fetchAssetIds(appId, [key]) is the reliable path on mobile: for an EXTERNAL url it returns an
-    // "mp:external/…" media-proxy id (what Discord actually renders as large_image); for a bare asset KEY it
-    // returns the registered asset id. A raw url as large_image does NOT render, which is why the image was blank.
+    // EXTERNAL url: the current mobile build renders a raw image url directly as large_image. The mp:/external
+    // "conversion" step frequently 401s and the picture is dropped — so for a url we send it AS GIVEN.
+    if (/^https?:\/\//i.test(key)) return key;
+    // bare asset KEY → the registered asset id under the app
+    const AAU: any = findByProps("fetchAssetIds") || findByProps("getAssetFromImageURL", "fetchAssetIds");
     try {
         if (AAU?.fetchAssetIds && appID) {
             const ids = await AAU.fetchAssetIds(appID, [key]);
             if (ids && ids[0]) return ids[0];
         }
-    } catch { /* try next */ }
-    if (isUrl) {
-        try { if (AAU?.getAssetFromImageURL) { const r = await AAU.getAssetFromImageURL(key); if (r) return r; } } catch { /* next */ }
-        try { if (AAU?.getAssetFromImageURL) { const r = await AAU.getAssetFromImageURL(appID, key); if (r) return r; } } catch { /* next */ }
-    }
-    return key; // last resort
+    } catch { /* fall through */ }
+    return key;
 }
 
 let revision = 0;
