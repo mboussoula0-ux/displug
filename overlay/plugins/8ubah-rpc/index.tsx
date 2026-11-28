@@ -13,6 +13,7 @@ import { ScrollView } from "react-native";
 import * as React from "react";
 import { createStorageAsync } from "@lib/api/storage";
 import { readConfig } from "@lib/8ubahFlags";
+import { showToast } from "@lib/ui/toasts";
 
 // --- activity types ---
 const ActivityType = { PLAYING: 0, STREAMING: 1, LISTENING: 2, WATCHING: 3, COMPETING: 5 } as const;
@@ -127,6 +128,7 @@ async function applyRpc(): Promise<void> {
             activity.assets = activity.assets || {};
             activity.assets.large_image = await resolveAsset(appID, cfg.bigImage);
             if (cfg.bigText) activity.assets.large_text = cfg.bigText;
+            try { showToast("صورة RPC: " + String(activity.assets.large_image ?? "—").slice(0, 44)); } catch { /* ignore */ }
         }
         if (cfg.smallImage) {
             activity.assets = activity.assets || {};
