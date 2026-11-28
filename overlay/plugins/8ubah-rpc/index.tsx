@@ -62,29 +62,22 @@ function saveConfig(): void {
 // - A bare asset KEY registered under an app id → fetchAssetIds.
 async function resolveAsset(appID: string, key: string): Promise<string | undefined> {
     if (!key) return undefined;
-    const AAU: any = findByProps("getAssetFromImageURL", "fetchAssetIds") || findByProps("fetchAssetIds");
-    if (/^https?:\/\//i.test(key)) {
-        try {
-            if (AAU?.getAssetFromImageURL) {
-                const r = await AAU.getAssetFromImageURL(key);         // some builds: (url)
-                if (r) return r;
-            }
-        } catch { /* try next */ }
-        try {
-            if (AAU?.getAssetFromImageURL) {
-                const r = await AAU.getAssetFromImageURL(appID, key);  // other builds: (appId, url)
-                if (r) return r;
-            }
-        } catch { /* fall through */ }
-        return key; // last resort: raw URL
-    }
+    const AAU: any = findByProps("getAssetFromImageURL", "fetchAssetIds") || findByProps("fetchAssetIds") || findByProps("getAssetFromImageURL");
+    const isUrl = /^https?:\/\//i.test(key);
+    // fetchAssetIds(appId, [key]) is the reliable path on mobile: for an EXTERNAL url it returns an
+    // "mp:external/…" media-proxy id (what Discord actually renders as large_image); for a bare asset KEY it
+    // returns the registered asset id. A raw url as large_image does NOT render, which is why the image was blank.
     try {
-        if (AAU?.fetchAssetIds && appID && appID !== "0") {
+        if (AAU?.fetchAssetIds && appID) {
             const ids = await AAU.fetchAssetIds(appID, [key]);
             if (ids && ids[0]) return ids[0];
         }
-    } catch { /* fall through */ }
-    return key;
+    } catch { /* try next */ }
+    if (isUrl) {
+        try { if (AAU?.getAssetFromImageURL) { const r = await AAU.getAssetFromImageURL(key); if (r) return r; } } catch { /* next */ }
+        try { if (AAU?.getAssetFromImageURL) { const r = await AAU.getAssetFromImageURL(appID, key); if (r) return r; } } catch { /* next */ }
+    }
+    return key; // last resort
 }
 
 let revision = 0;
