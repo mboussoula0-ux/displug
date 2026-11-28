@@ -85,7 +85,15 @@ async function buildReport(): Promise<string> {
         let qarr: any[] = [];
         if (q) qarr = (typeof q.values === "function") ? [...q.values()] : (Array.isArray(q) ? q : Object.values(q));
         L.push("questCount: " + qarr.length);
-        if (qarr[0]) L.push("quest0: " + JSON.stringify(qarr[0]).slice(0, 900));
+        const now = Date.now();
+        const active = qarr.find((x: any) => { try { const e = x?.config?.expiresAt ? new Date(x.config.expiresAt).getTime() : 0; return e > now && !x?.userStatus?.claimedAt; } catch { return false; } });
+        if (active) {
+            L.push("activeQuest.id: " + active.id + "  name: " + (active?.config?.messages?.questName || "?"));
+            L.push("activeQuest.tasks: " + JSON.stringify(active?.config?.taskConfigV2?.tasks || active?.config?.taskConfig?.tasks || {}).slice(0, 700));
+            L.push("activeQuest.userStatus: " + JSON.stringify(active?.userStatus || null).slice(0, 500));
+        } else {
+            L.push("activeQuest: none (all expired/claimed)");
+        }
     } catch (e: any) { L.push("quests: ERR " + (e?.message || e)); }
     // key modules
     L.push(propsFound("selectVoiceChannel", "selectVoiceChannel"));
