@@ -78,7 +78,15 @@ async function buildReport(): Promise<string> {
     // quest internals (for Questify)
     L.push(propsFound("claimQuestReward", "claimQuestReward"));
     L.push(propsFound("sendHeartbeat/quest", "sendHeartbeat"));
-    try { const QS: any = findByStoreName("QuestsStore"); const q = QS?.quests; L.push("quests: " + (q ? JSON.stringify([...(q.values?.() || [])].slice(0, 2).map((x: any) => ({ id: x?.id, name: x?.config?.messages?.questName || x?.config?.applicationName, tasks: Object.keys(x?.config?.taskConfig?.tasks || x?.config?.taskConfigV2?.tasks || {}) }))) : "none")); } catch (e: any) { L.push("quests: ERR " + (e?.message || e)); }
+    try {
+        const holder: any = findByProps("quests", "getQuest") || findByStoreName("QuestsStore") || findByStoreName("QuestStore");
+        L.push("questHolder: " + (holder ? Object.getOwnPropertyNames(holder).filter((k: string) => { try { return typeof holder[k] !== "function"; } catch { return false; } }).slice(0, 20).join(",") : "none"));
+        const q = holder?.quests;
+        let qarr: any[] = [];
+        if (q) qarr = (typeof q.values === "function") ? [...q.values()] : (Array.isArray(q) ? q : Object.values(q));
+        L.push("questCount: " + qarr.length);
+        if (qarr[0]) L.push("quest0: " + JSON.stringify(qarr[0]).slice(0, 900));
+    } catch (e: any) { L.push("quests: ERR " + (e?.message || e)); }
     // key modules
     L.push(propsFound("selectVoiceChannel", "selectVoiceChannel"));
     L.push(propsFound("fetchAssetIds", "fetchAssetIds"));
