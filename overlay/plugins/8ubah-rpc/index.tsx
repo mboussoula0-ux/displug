@@ -188,17 +188,17 @@ async function syncFromNative(): Promise<void> {
         const raw = JSON.stringify(nc || {});
         if (raw === lastNativeRaw) return;
         lastNativeRaw = raw;
-        cfg = {
-            ...cfg,
-            enabled: true, // the plugin running IS the on-state; panel toggles that separately
-            name: nc.name ?? cfg.name ?? "",
-            details: nc.details ?? cfg.details ?? "",
-            state: nc.state ?? cfg.state ?? "",
-            bigImage: nc.image ?? cfg.bigImage ?? "",
-            btn1Text: nc.button1 ?? cfg.btn1Text ?? "",
-            btn1URL: nc.button1url ?? cfg.btn1URL ?? "",
-            type: (typeof nc.type === "number") ? nc.type : cfg.type,
-        };
+        // Only override a field when the panel actually set a non-empty value, so an empty native config
+        // never wipes a presence you set elsewhere. (This fixed RPC vanishing after the native-config change.)
+        const s = (v: any, cur: any) => (typeof v === "string" && v.length > 0) ? v : cur;
+        cfg.enabled = true; // the plugin running IS the on-state; the panel toggles that separately
+        cfg.name = s(nc.name, cfg.name);
+        cfg.details = s(nc.details, cfg.details);
+        cfg.state = s(nc.state, cfg.state);
+        cfg.bigImage = s(nc.image, cfg.bigImage);
+        cfg.btn1Text = s(nc.button1, cfg.btn1Text);
+        cfg.btn1URL = s(nc.button1url, cfg.btn1URL);
+        if (typeof nc.type === "number") cfg.type = nc.type;
         applyRpc();
     } catch { /* ignore */ }
 }
