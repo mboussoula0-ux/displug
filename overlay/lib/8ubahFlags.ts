@@ -39,3 +39,29 @@ export async function writeFlag(id: string, on: boolean): Promise<void> {
     f[id] = on;
     await writeFlags(f);
 }
+
+// --- per-plugin config (8ubah-config.json) — the native panel's ⚙️ screens write this ---
+const CONFIG_FILE = "8ubah-config.json";
+
+export async function readConfig(id: string): Promise<Record<string, any>> {
+    try {
+        if (!(await fileExists(CONFIG_FILE))) return {};
+        const txt = await readFile(CONFIG_FILE);
+        if (!txt) return {};
+        const j = JSON.parse(txt);
+        const sub = j && j[id];
+        return (sub && typeof sub === "object") ? sub : {};
+    } catch {
+        return {};
+    }
+}
+
+export async function writeConfig(id: string, obj: Record<string, any>): Promise<void> {
+    try {
+        let all: any = {};
+        try { if (await fileExists(CONFIG_FILE)) { const t = await readFile(CONFIG_FILE); all = t ? JSON.parse(t) : {}; } } catch { all = {}; }
+        if (!all || typeof all !== "object") all = {};
+        all[id] = { ...(all[id] || {}), ...obj };
+        await writeFile(CONFIG_FILE, JSON.stringify(all));
+    } catch { /* ignore */ }
+}

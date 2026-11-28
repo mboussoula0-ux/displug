@@ -12,6 +12,7 @@ import {
 import { ScrollView } from "react-native";
 import * as React from "react";
 import { createStorageAsync } from "@lib/api/storage";
+import { readConfig } from "@lib/8ubahFlags";
 
 // --- activity types ---
 const ActivityType = { PLAYING: 0, STREAMING: 1, LISTENING: 2, WATCHING: 3, COMPETING: 5 } as const;
@@ -177,6 +178,31 @@ function RpcSettings(): any {
     );
 }
 
+// Pull config set from the NATIVE panel's ⚙️ screen (8ubah-config.json). It is the source of truth when
+// present, so what you type in the dylib panel drives the RPC. Fields map onto the in-memory cfg.
+let nativeTimer: any = null;
+let lastNativeRaw = "";
+async function syncFromNative(): Promise<void> {
+    try {
+        const nc: any = await readConfig("8ubah.rpc");
+        const raw = JSON.stringify(nc || {});
+        if (raw === lastNativeRaw) return;
+        lastNativeRaw = raw;
+        cfg = {
+            ...cfg,
+            enabled: true, // the plugin running IS the on-state; panel toggles that separately
+            name: nc.name ?? cfg.name ?? "",
+            details: nc.details ?? cfg.details ?? "",
+            state: nc.state ?? cfg.state ?? "",
+            bigImage: nc.image ?? cfg.bigImage ?? "",
+            btn1Text: nc.button1 ?? cfg.btn1Text ?? "",
+            btn1URL: nc.button1url ?? cfg.btn1URL ?? "",
+            type: (typeof nc.type === "number") ? nc.type : cfg.type,
+        };
+        applyRpc();
+    } catch { /* ignore */ }
+}
+
 export const preenabled = false;
 
 export default defineCorePlugin({
@@ -185,8 +211,12 @@ export default defineCorePlugin({
         display: { name: "8ubah Custom RPC", description: "Set a custom Rich Presence on your account", authors: [{ name: "rayan" }] },
     },
     SettingsComponent: RpcSettings,
-    start() { loadConfig().then(() => applyRpc()); },
+    start() {
+        loadConfig().then(() => { syncFromNative(); });
+        nativeTimer = setInterval(syncFromNative, 3000);
+    },
     stop() {
+        if (nativeTimer) { clearInterval(nativeTimer); nativeTimer = null; }
         try { FluxDispatcher.dispatch({ type: "LOCAL_ACTIVITY_UPDATE", socketId: "CustomRPC", activity: null }); } catch { /* ignore */ }
     },
 });

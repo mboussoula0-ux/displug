@@ -11,6 +11,7 @@ import { Stack, TableRowGroup, TableSwitchRow, TextInput, TextArea, Button, Text
 import { ScrollView } from "react-native";
 import * as React from "react";
 import { createStorageAsync } from "@lib/api/storage";
+import { readConfig } from "@lib/8ubahFlags";
 
 interface RotatorConfig {
     enabled: boolean;
@@ -129,6 +130,23 @@ function RotatorSettings(): any {
     );
 }
 
+// Pull config from the native panel's ⚙️ screen (lines "a | b | c", emoji, interval seconds).
+let nativeTimer: any = null;
+let lastNativeRaw = "";
+async function syncFromNative(): Promise<void> {
+    try {
+        const nc: any = await readConfig("8ubah.statusrotator");
+        const raw = JSON.stringify(nc || {});
+        if (raw === lastNativeRaw) return;
+        lastNativeRaw = raw;
+        cfg.enabled = true; // the plugin running IS the on-state
+        if (typeof nc.lines === "string") cfg.statuses = nc.lines.split("|").map((s: string) => s.trim()).filter(Boolean).join("\n");
+        if (typeof nc.emoji === "string") cfg.emoji = nc.emoji;
+        if (typeof nc.interval === "number") cfg.intervalSec = Math.max(MIN_INTERVAL, nc.interval);
+        restart();
+    } catch { /* ignore */ }
+}
+
 export const preenabled = false;
 
 export default defineCorePlugin({
@@ -137,6 +155,9 @@ export default defineCorePlugin({
         display: { name: "8ubah Status Rotator", description: "Rotate your custom status through a list automatically", authors: [{ name: "rayan" }] },
     },
     SettingsComponent: RotatorSettings,
-    start() { loadConfig().then(() => restart()); },
-    stop() { stopTimer(); setStatus(""); },
+    start() {
+        loadConfig().then(() => { syncFromNative(); });
+        nativeTimer = setInterval(syncFromNative, 3000);
+    },
+    stop() { if (nativeTimer) { clearInterval(nativeTimer); nativeTimer = null; } stopTimer(); setStatus(""); },
 });

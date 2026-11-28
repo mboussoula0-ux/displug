@@ -13,6 +13,7 @@ import {
 import { ScrollView } from "react-native";
 import * as React from "react";
 import { createStorageAsync } from "@lib/api/storage";
+import { readConfig } from "@lib/8ubahFlags";
 
 interface DCMConfig { antiMove: boolean; antiDisconnect: boolean; }
 const DEFAULTS: DCMConfig = { antiMove: true, antiDisconnect: true };
@@ -80,6 +81,15 @@ export default defineCorePlugin({
     },
     start() {
         loadConfig();
+        // The native panel's ⚙️ writes antiMove/antiDisconnect to 8ubah-config.json — honor it when present.
+        const syncNative = () => readConfig("8ubah.dontcontrol").then((nc: any) => {
+            if (nc && typeof nc === "object") {
+                if (typeof nc.antiMove === "boolean") cfg.antiMove = nc.antiMove;
+                if (typeof nc.antiDisconnect === "boolean") cfg.antiDisconnect = nc.antiDisconnect;
+            }
+        }).catch(() => {});
+        syncNative();
+        unpatches.push(((id: any) => () => clearInterval(id))(setInterval(syncNative, 3000)));
         if (!Flux) return;
         // Learn the channel the user manually joins/moves to (so we rejoin the right place).
         if (VoiceActions?.selectVoiceChannel) {
