@@ -20,7 +20,7 @@ const FEATURES: Feature[] = [
     { id: "8ubah.callidle", name: "No Call Idle", desc: "ما يطردك من المكالمة بسبب الخمول" },
     { id: "8ubah.relnotify", name: "Relationship Notifier", desc: "تنبيه عند حذفك/طردك من سيرفر أو قروب" },
     { id: "8ubah.hidden", name: "Show Hidden Channels", desc: "إظهار القنوات المخفية" },
-    { id: "8ubah.questify", name: "Quests Off", desc: "إخفاء مهام ديسكورد" },
+    { id: "8ubah.questify", name: "Complete Quests", desc: "إكمال مهام ديسكورد تلقائياً" },
     { id: "8ubah.dontcontrol", name: "Dont Control Me", desc: "يرجّعك لو أحد سحبك أو فصلك من المكالمة", config: true },
     { id: "8ubah.reviewdb", name: "ReviewDB", desc: "اقرأ واكتب ريفيو عن أي شخص — نفس قاعدة بيانات البيسي", config: true },
 ];
