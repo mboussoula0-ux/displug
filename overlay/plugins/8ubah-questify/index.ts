@@ -4,16 +4,16 @@
 // hits the quest's target, and claims the reward. You just leave Discord open. It does NOT try to fake a
 // running desktop game — those task types can't be done from a phone.
 import { defineCorePlugin } from "..";
-import { findByProps, find } from "@metro";
+import { findByProps, findExports } from "@metro";
 
 const QuestActions: any = findByProps("fetchCurrentQuests", "claimQuestReward")
     || findByProps("sendHeartbeat", "claimQuestReward");
 const QuestHolder: any = findByProps("quests", "getQuest");
 const RestAPI: any = findByProps("getAPIBaseURL", "post") || findByProps("post", "get", "patch", "put");
 
-// the function the real client calls to report video progress (found by its source)
+// the function the real client calls to report video progress (found by its source code)
 let reportVideoProgress: any;
-try { reportVideoProgress = find((m: any) => typeof m === "function" && String(m).includes("QUESTS_VIDEO_PROGRESS")); } catch { /* ignore */ }
+try { reportVideoProgress = findExports((m: any) => typeof m === "function" && String(m).includes("QUESTS_VIDEO_PROGRESS")); } catch { /* ignore */ }
 
 const VIDEO_TASKS = ["WATCH_VIDEO_ON_MOBILE", "WATCH_VIDEO"];
 const running = new Set<string>();
