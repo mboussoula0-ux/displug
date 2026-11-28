@@ -96,7 +96,10 @@ async function applyRpc(): Promise<void> {
             FluxDispatcher.dispatch({ type: "LOCAL_ACTIVITY_UPDATE", socketId: "CustomRPC", activity: null });
             return;
         }
-        const appID = cfg.appID || "0";
+        // Discord drops images AND buttons from an activity whose application_id is "0"/invalid (only the text
+        // survives). So a VALID application id is required — default to a real public app when the user set none,
+        // which is exactly why the picture, the button and its link never appeared.
+        const appID = (cfg.appID && /^\d{17,20}$/.test(cfg.appID)) ? cfg.appID : "1108588077900898424";
         // STREAMING only renders with a valid stream url (twitch/youtube). Without one it shows nothing, so
         // fall back to PLAYING — that's almost certainly why a "Streaming" RPC appeared blank.
         let type = cfg.type;
@@ -225,6 +228,7 @@ async function syncFromNative(): Promise<void> {
         // never wipes a presence you set elsewhere. (This fixed RPC vanishing after the native-config change.)
         const s = (v: any, cur: any) => (typeof v === "string" && v.length > 0) ? v : cur;
         cfg.enabled = true; // the plugin running IS the on-state; the panel toggles that separately
+        cfg.appID = s(nc.appID, cfg.appID);
         cfg.name = s(nc.name, cfg.name);
         cfg.details = s(nc.details, cfg.details);
         cfg.state = s(nc.state, cfg.state);
