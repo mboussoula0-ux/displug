@@ -7,12 +7,27 @@ import { findByProps, findByStoreName } from "@metro";
 import { pluginSettings } from "@lib/addons/plugins";
 import { readFlags, readConfig, FEATURE_IDS } from "@lib/8ubahFlags";
 
+// walk the prototype chain — Discord store methods (isBlocked, can, getChannel…) live on the prototype,
+// not as own keys, so plain Object.keys misses them.
+const BASE = /^(doEmitChanges|.*ChangeListener|_?mustEmitChanges|emitChange|getName|initialize|getClass|constructor|waitFor|registerActionHandlers|syncWith|hasChangeCallbacks|getDispatchToken|__proto__)$/;
+function allFns(obj: any): string[] {
+    const out = new Set<string>();
+    try {
+        let o = obj; let depth = 0;
+        while (o && o !== Object.prototype && depth < 8) {
+            for (const k of Object.getOwnPropertyNames(o)) {
+                try { if (typeof obj[k] === "function" && !BASE.test(k)) out.add(k); } catch { /* getter threw */ }
+            }
+            o = Object.getPrototypeOf(o); depth++;
+        }
+    } catch { /* ignore */ }
+    return [...out];
+}
 function storeFns(name: string): string {
     try {
         const s: any = findByStoreName(name);
         if (!s) return `${name}: NOT_FOUND`;
-        const fns = Object.keys(s).filter(k => { try { return typeof s[k] === "function"; } catch { return false; } });
-        return `${name}: ${fns.join(",")}`;
+        return `${name}: ${allFns(s).join(",")}`;
     } catch (e: any) { return `${name}: ERR ${e?.message || e}`; }
 }
 function propsFound(label: string, ...props: string[]): string {

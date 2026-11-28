@@ -90,10 +90,20 @@ async function applyRpc(): Promise<void> {
         if (cfg.type === ActivityType.STREAMING && cfg.streamLink) activity.url = cfg.streamLink;
         if (cfg.showTime) activity.timestamps = { start: Date.now() };
 
-        if (cfg.btn1Text) {
-            activity.buttons = [cfg.btn1Text, cfg.btn2Text].filter(Boolean);
-            activity.metadata = { button_urls: [cfg.btn1URL, cfg.btn2URL].filter(Boolean) };
-        }
+        // Buttons: a malformed URL (e.g. "discord.gg/x" with no scheme) makes Discord reject the WHOLE
+        // activity, so the presence shows nothing. Normalize to https:// and only add a button that has
+        // BOTH a label and a valid http(s) URL (paired by index).
+        const norm = (u: string): string => {
+            u = (u || "").trim();
+            if (!u) return "";
+            if (!/^https?:\/\//i.test(u)) u = "https://" + u;
+            return /^https?:\/\/.+\..+/i.test(u) ? u : "";
+        };
+        const btns: string[] = [];
+        const urls: string[] = [];
+        const u1 = norm(cfg.btn1URL); if (cfg.btn1Text && u1) { btns.push(cfg.btn1Text); urls.push(u1); }
+        const u2 = norm(cfg.btn2URL); if (cfg.btn2Text && u2) { btns.push(cfg.btn2Text); urls.push(u2); }
+        if (btns.length) { activity.buttons = btns; activity.metadata = { button_urls: urls }; }
         if (cfg.bigImage) {
             activity.assets = activity.assets || {};
             activity.assets.large_image = await resolveAsset(appID, cfg.bigImage);
