@@ -5,6 +5,7 @@
 // running desktop game — those task types can't be done from a phone.
 import { defineCorePlugin } from "..";
 import { findByProps, findExports } from "@metro";
+import { showToast } from "@lib/ui/toasts";
 
 const QuestActions: any = findByProps("fetchCurrentQuests", "claimQuestReward")
     || findByProps("sendHeartbeat", "claimQuestReward");
@@ -19,7 +20,7 @@ const VIDEO_TASKS = ["WATCH_VIDEO_ON_MOBILE", "WATCH_VIDEO"];
 const running = new Set<string>();
 let timer: any = null;
 
-function toast(msg: string): void { try { findByProps("showToast")?.showToast?.(msg); } catch { /* ignore */ } }
+function toast(msg: string): void { try { showToast(msg); } catch { /* ignore */ } }
 function sleep(ms: number): Promise<void> { return new Promise(r => setTimeout(r, ms)); }
 
 function allQuests(): any[] {
@@ -58,7 +59,18 @@ async function completeQuest(q: any, task: any): Promise<void> {
         }
         await reportVideo(id, target);
         await sleep(2500);
-        if (QuestActions?.claimQuestReward) { try { await QuestActions.claimQuestReward(id); toast("8ubah: مهمة خلصت 🎉"); } catch { /* not ready */ } }
+        // Claim via Discord's own action so, if a human (captcha) check is required, Discord shows its
+        // verification sheet in the middle of the screen for you to solve — then it completes.
+        if (QuestActions?.claimQuestReward) {
+            try {
+                await QuestActions.claimQuestReward(id);
+                toast("8ubah: خلصت مهمة ✅ (" + (q?.config?.messages?.questName || "quest") + ")");
+            } catch (e: any) {
+                const msg = String(e?.message || e || "");
+                if (/captcha|verif/i.test(msg)) toast("8ubah: المهمة تحتاج تحقق — حله من الشاشة");
+                /* otherwise not complete yet; the next tick retries */
+            }
+        }
     } finally {
         running.delete(id);
     }
@@ -91,6 +103,7 @@ export default defineCorePlugin({
     },
     start() {
         if (!QuestActions) { toast("8ubah: ما لقيت موديول المهام"); return; }
+        toast("8ubah Questify: شغّال — يكمّل المهام المتاحة");
         tick();
         timer = setInterval(tick, 20000);
     },

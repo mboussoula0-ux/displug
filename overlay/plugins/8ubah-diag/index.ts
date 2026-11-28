@@ -5,6 +5,7 @@
 import { defineCorePlugin } from "..";
 import { findByProps, findByStoreName } from "@metro";
 import { before } from "@lib/api/patcher";
+import { showToast } from "@lib/ui/toasts";
 import { pluginSettings } from "@lib/addons/plugins";
 import { readFlags, readConfig, FEATURE_IDS } from "@lib/8ubahFlags";
 
@@ -110,7 +111,7 @@ function copy(text: string): void {
         const cb: any = findByProps("setString", "getString") || findByProps("setString");
         cb?.setString?.(text);
     } catch { /* ignore */ }
-    try { findByProps("showToast")?.showToast?.("8ubah diag نُسخ — الصقه وأرسله"); } catch { /* ignore */ }
+    try { showToast("8ubah diag نُسخ — الصقه وأرسله"); } catch { /* ignore */ }
 }
 
 export const preenabled = true; // temporary: always run so the report is ready after launch
