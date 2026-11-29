@@ -63,6 +63,7 @@ function saveConfig(): void {
 // - A bare asset KEY registered under an app id → fetchAssetIds.
 async function resolveAsset(appID: string, key: string): Promise<string | undefined> {
     if (!key) return undefined;
+    if (key.startsWith("mp:")) return key; // already a media-proxy path (pre-cached by the native uploader): use as-is, renders instantly
     const AAU: any = findByProps("fetchAssetIds") || findByProps("getAssetFromImageURL", "fetchAssetIds") || findByProps("getAssetFromImageURL");
     // Try the media-proxy conversion first (returns an "mp:external/…" id Discord renders). Now that the uploaded
     // image is a valid JPEG this actually works; fall back to the raw url if the conversion yields nothing.
@@ -126,7 +127,6 @@ async function applyRpc(): Promise<void> {
             activity.assets = activity.assets || {};
             activity.assets.large_image = await resolveAsset(appID, cfg.bigImage);
             if (cfg.bigText) activity.assets.large_text = cfg.bigText;
-            try { showToast("صورة RPC: " + String(activity.assets.large_image ?? "—").slice(0, 44)); } catch { /* ignore */ }
         }
         if (cfg.smallImage) {
             activity.assets = activity.assets || {};
